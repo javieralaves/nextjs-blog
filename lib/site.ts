@@ -1,7 +1,8 @@
 export const site = {
   name: 'Javier Alaves',
   shortName: 'Javi',
-  url: 'https://javieralav.es',
+  // Switch back to https://javieralav.es once that domain's DNS points to Vercel again.
+  url: 'https://javieralaves.vercel.app',
   description:
     'Designer, developer and writer based in Madrid. More than a decade turning frontier technologies into products people trust.',
   links: {
