@@ -1,6 +1,7 @@
 ---
 title: 'Outcome-Driven Design'
 date: '2021-01-31'
+summary: 'Why the best product teams solve for business outcomes and the user behaviour behind them, not for features.'
 ---
 
 Over the past few years, it's been inspiring to see and experience fundamental changes in the way we build digital products, and in this post I want to cover what I believe is at the foundation of this change: outcome-driven design.
