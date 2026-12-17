@@ -6,6 +6,10 @@ const ink = 'var(--obj-ink)'
 const hand = { fontFamily: 'var(--font-hand)' }
 const mono = { fontFamily: 'var(--font-mono)' }
 
+// Math.sin and Math.cos can differ in the last digits between Node and the
+// browser, which breaks hydration. Round anything computed with them.
+const round = (n: number) => Math.round(n * 1000) / 1000
+
 export function Notebook() {
   return (
     <svg viewBox="0 0 220 280" role="img" aria-hidden="true">
@@ -177,7 +181,7 @@ export function StarChart() {
       {Array.from({ length: 24 }, (_, i) => {
         const a = (i / 24) * Math.PI * 2
         return (
-          <line key={i} x1={90 + Math.cos(a) * 78} y1={90 + Math.sin(a) * 78} x2={90 + Math.cos(a) * 85} y2={90 + Math.sin(a) * 85} stroke={ink} strokeWidth={i % 6 === 0 ? 1.6 : 0.8} />
+          <line key={i} x1={round(90 + Math.cos(a) * 78)} y1={round(90 + Math.sin(a) * 78)} x2={round(90 + Math.cos(a) * 85)} y2={round(90 + Math.sin(a) * 85)} stroke={ink} strokeWidth={i % 6 === 0 ? 1.6 : 0.8} />
         )
       })}
       <circle cx="90" cy="90" r="74" fill="#16203a" />
