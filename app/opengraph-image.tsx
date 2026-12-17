@@ -5,8 +5,10 @@ export const alt = `${site.name}: designer, developer and writer in Madrid`
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
+// A pile of paper seen from the same angle as the home page.
+const sheets = ['#ffffff', '#1b1b1d', '#ffffff', '#ffffff', '#1b1b1d', '#ffffff']
+
 export default function OpengraphImage() {
-  const grid = 'rgba(243,237,226,0.12)'
   return new ImageResponse(
     (
       <div
@@ -14,26 +16,28 @@ export default function OpengraphImage() {
           width: '100%',
           height: '100%',
           display: 'flex',
-          flexDirection: 'column',
           justifyContent: 'space-between',
           padding: 72,
-          background: '#2f5d50',
-          backgroundImage: `linear-gradient(${grid} 1px, transparent 1px), linear-gradient(90deg, ${grid} 1px, transparent 1px)`,
-          backgroundSize: '60px 60px',
-          color: '#f3ede2',
+          background: 'linear-gradient(#f9f9f9, #e2e2e4)',
+          color: '#111113',
         }}
       >
-        <div style={{ display: 'flex', fontSize: 34, letterSpacing: -0.5 }}>
-          javieralav<span style={{ color: '#e2b04a' }}>.es</span>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <div style={{ fontSize: 84, lineHeight: 1.05, letterSpacing: -2, maxWidth: 980 }}>
-            Software for the frontier, made trustworthy.
-          </div>
-          <div style={{ marginTop: 28, fontSize: 30, color: 'rgba(243,237,226,0.75)' }}>
-            Javier Alaves · Designer, developer and writer · Madrid
+        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', maxWidth: 560 }}>
+          <div style={{ display: 'flex', fontSize: 34, letterSpacing: -1 }}>{site.name}</div>
+          <div style={{ display: 'flex', fontSize: 76, lineHeight: 1.02, letterSpacing: -4 }}>
+            What I’ve been adding to since 2013
           </div>
         </div>
+        <svg width="460" height="486" viewBox="0 0 460 486">
+          {sheets.map((fill, i) => (
+            <path
+              key={i}
+              d={`M230 ${270 - i * 34}L440 ${378 - i * 34}L230 ${486 - i * 34}L20 ${378 - i * 34}Z`}
+              fill={fill}
+              stroke="#c9c9cc"
+            />
+          ))}
+        </svg>
       </div>
     ),
     size,

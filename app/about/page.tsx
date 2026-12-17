@@ -13,7 +13,7 @@ const offTheClock = [
   { title: 'Furniture', body: 'Sketches of furniture and physical objects I want to make.' },
   { title: 'Cooking', body: 'Healthy, simple, done properly.' },
   { title: 'Speed', body: 'Karting, and more Formula 1 than is reasonable.' },
-  { title: 'Night sky', body: 'Stargazing. It is why this site has a night mode.' },
+  { title: 'Night sky', body: 'Stargazing.' },
   { title: 'Stories', body: 'Anime, One Piece especially, and a long reading list.' },
   { title: 'Learning', body: 'Picking an unfamiliar subject and going deep, regularly.' },
 ]
@@ -21,7 +21,6 @@ const offTheClock = [
 export default function About() {
   return (
     <div className="narrow">
-      <p className="eyebrow">About</p>
       <h1 className="page-title">Hi, I&apos;m Javi.</h1>
       <div className="prose">
         <p>
