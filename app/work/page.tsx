@@ -9,7 +9,6 @@ export const metadata: Metadata = {
 export default function Work() {
   return (
     <div className="narrow" style={{ width: 'min(100% - 2.5rem, 52rem)' }}>
-      <p className="eyebrow">Work</p>
       <h1 className="page-title">A decade at the frontier</h1>
       <p className="lede">
         Every place I have worked was building with something new: robots, DAOs, tokens, onchain finance, AI. The

@@ -8,25 +8,22 @@ export const metadata: Metadata = {
 export default function Colophon() {
   return (
     <div className="narrow">
-      <p className="eyebrow">Colophon</p>
       <h1 className="page-title">How this is made</h1>
       <div className="prose">
         <p>
-          The home page is a workbench: a cutting mat with the things I make lying on it. Every object is drawn by hand
-          in SVG and opens up when you pick it up.
+          The home page is everything I&apos;ve contributed to, as paper. Each stack is as thick as the evidence in it,
+          and you can stack the same sheets by project, theme or type. Solid paper is something you can check in
+          public. Translucent paper is my own account. Glass is a question that&apos;s still open.
         </p>
-        <h2>The sky</h2>
         <p>
-          Turn the lights off and the background becomes the night sky over Madrid (40.4°N, 3.7°W) for the current
-          minute. About 1,300 stars down to magnitude 4.8 are converted from their catalogue positions to altitude and
-          azimuth using local sidereal time, then projected from the zenith as if you were lying on your back looking
-          up: north at the top, east on the left. Star positions and constellation lines come from{' '}
-          <a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a> by Olaf Frohn (BSD-3-Clause), derived from
-          the Hipparcos catalogue.
+          Every stack is one Markdown file, so people read the paper and agents read the same words as text. The list is
+          in <a href="/llms.txt">llms.txt</a>.
         </p>
-        <h2>Type</h2>
+        <h2>Type and icons</h2>
         <p>
-          Headings in Fraunces, text in Inter, notes in Caveat and labels in JetBrains Mono.
+          Set in Inter, with JetBrains Mono for code. Icons are from{' '}
+          <a href="https://hugeicons.com">Hugeicons</a>&apos; free set (MIT). The small things on the cards are drawn in
+          code.
         </p>
         <h2>Stack</h2>
         <p>

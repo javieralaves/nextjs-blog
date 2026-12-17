@@ -1,0 +1,1667 @@
+/* ---------- The surface ---------- */
+
+:global(body):has(.canvas) :global(.site-footer) {
+  margin-top: 0;
+  padding-bottom: 7rem;
+}
+
+:global(html):has(.reader) {
+  overflow: hidden;
+}
+
+:global(body):has(.reader) :global(main) {
+  z-index: 3;
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---------- Materials ---------- */
+
+/* Solid paper: public. */
+[data-stock].leaf,
+[data-stock].lying,
+[data-stock].standing,
+[data-stock].face,
+[data-stock].sheet,
+[data-stock].unfolded {
+  --stock: var(--sheet);
+  --stock-low: var(--sheet-low);
+  --under: var(--sheet-edge);
+  --mark: var(--pen);
+  --body: var(--pen);
+  --body-soft: var(--pen-soft);
+  --flank: #8d8d92;
+  --chip: #ffffff;
+  --chip-low: #efeff0;
+  --well: #ededee;
+  --well-low: #f7f7f7;
+  --line: rgba(17, 17, 19, 0.15);
+  --lift: 0 0 0 0.5px rgba(20, 20, 22, 0.16), 0 1px 1px rgba(20, 20, 22, 0.08), 0 10px 18px -9px rgba(20, 20, 22, 0.4);
+}
+
+/* Vellum, which lets light through: first-hand. */
+[data-stock='own'].leaf,
+[data-stock='own'].lying,
+[data-stock='own'].standing {
+  --stock: var(--vellum);
+  --stock-low: var(--vellum);
+  --under: var(--vellum);
+}
+
+/* Clear glass: not settled yet. */
+[data-stock='open'].leaf,
+[data-stock='open'].lying,
+[data-stock='open'].standing {
+  --stock: var(--clear);
+  --stock-low: var(--clear);
+  --under: transparent;
+}
+
+/* Printed edge to edge: screens and posters. */
+:is(.leaf, .lying, .standing, .face, .sheet, .unfolded)[data-stock][data-solid] {
+  --stock: var(--solid-low);
+  --stock-low: var(--solid);
+  --under: var(--solid);
+  --mark: var(--solid-pen);
+  --body: var(--solid-pen);
+  --body-soft: var(--solid-soft);
+  --hairline: color-mix(in srgb, var(--solid-pen) 18%, transparent);
+  --flank: #77777e;
+  --chip: #46464c;
+  --chip-low: #303035;
+  --well: #1c1c1f;
+  --well-low: #26262a;
+  --line: rgba(246, 246, 248, 0.17);
+  --lift: 0 0 0 0.5px rgba(0, 0, 0, 0.7), inset 0 0 0 0.75px rgba(255, 255, 255, 0.13), 0 12px 22px -10px #000;
+}
+
+/* The icon is cut from a thick sheet and stands on top, facing the same way as
+   the sheets that are folded. Each copy behind it is a little of its side. */
+.icon {
+  --e: 1px;
+  position: relative;
+  z-index: 1;
+  width: 54%;
+  color: var(--mark);
+  filter: drop-shadow(calc(var(--e) * -1) calc(var(--e) * -1) 0 var(--flank)) drop-shadow(calc(var(--e) * -1) calc(var(--e) * -1) 0 var(--flank))
+    drop-shadow(calc(var(--e) * -1) calc(var(--e) * -1) 0 var(--flank));
+  transition: transform 0.75s var(--spring);
+}
+
+.icon path,
+.icon circle,
+.icon rect {
+  stroke-width: 1.9;
+}
+
+.leaf .icon {
+  margin-top: calc(var(--w) * -0.34);
+  transform: rotateX(-90deg);
+  transform-origin: 50% 100%;
+}
+
+/* The shade at its feet. */
+.leaf:has(.icon)::after {
+  content: '';
+  position: absolute;
+  left: 25%;
+  right: 25%;
+  top: calc(50% + var(--w) * 0.1);
+  height: 13%;
+  border-radius: 50%;
+  background: var(--cast);
+  filter: blur(5px);
+  transition:
+    transform 0.75s var(--spring),
+    opacity 0.5s;
+}
+
+.standing .icon {
+  width: 38%;
+  filter: drop-shadow(-0.8px -0.6px 0 var(--flank)) drop-shadow(-0.8px -0.6px 0 var(--flank)) drop-shadow(-1px 1px 2px var(--cast));
+}
+
+.face {
+  transform-style: preserve-3d;
+}
+
+.sheet ~ .face .icon {
+  --e: 2.4px;
+  margin-top: -27%;
+  transform-origin: 50% 100%;
+}
+
+.upper .face .icon {
+  width: 38%;
+}
+
+/* ---------- The canvas ---------- */
+
+.canvas {
+  --mx: 0;
+  --my: 0;
+  --w: clamp(92px, min(9.6vw, 15.4svh), 176px);
+  --h: calc(var(--w) * 1.25);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100svh - 5rem);
+  overflow-x: clip;
+  padding: 0 clamp(1.25rem, 3vw, 2.5rem) 8rem;
+  transition:
+    transform 0.8s var(--glide),
+    opacity 0.5s;
+  transform-origin: 50% 45vh;
+}
+
+.canvas[data-away] {
+  transform: scale(0.9);
+}
+
+.top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem 2rem;
+}
+
+.canvas h1 {
+  margin: 0;
+  font-size: clamp(1.35rem, 2vw, 1.75rem);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+/* How the same sheets are stacked. */
+.ways {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 4px;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--pen) 6%, transparent);
+  box-shadow: inset 0 1px 2px rgba(20, 20, 22, 0.1);
+}
+
+.ways::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / 3);
+  border-radius: 20px;
+  background: linear-gradient(#fff, #f4f4f5);
+  box-shadow:
+    0 0 0 0.5px rgba(20, 20, 22, 0.1),
+    0 4px 10px -3px rgba(20, 20, 22, 0.28);
+  transform: translateX(calc(var(--at) * 100%));
+  transition: transform 0.6s var(--spring);
+}
+
+.ways a {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 5.5rem;
+  min-height: 40px;
+  padding: 0 1rem;
+  border-radius: 20px;
+  color: var(--pen-soft);
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.ways a:hover,
+.ways a[aria-current] {
+  color: var(--pen);
+}
+
+.canvas h1 span {
+  white-space: nowrap;
+  color: var(--pen-soft);
+}
+
+/* The year you are standing in, pressed into the canvas itself. */
+.bigYear {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: color-mix(in srgb, var(--pen) 6%, transparent);
+  font-size: min(38vw, 70svh);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.07em;
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  transform: scale(0.94);
+  transition:
+    opacity 0.6s,
+    transform 0.8s var(--glide);
+  pointer-events: none;
+}
+
+.bigYear[data-on] {
+  opacity: 1;
+  transform: none;
+}
+
+.board {
+  position: relative;
+  margin: auto 0;
+  width: 100%;
+}
+
+.board ol {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  row-gap: clamp(2rem, 4.6svh, 4rem);
+  margin: 0;
+  padding: 4.5rem 0 0;
+  list-style: none;
+}
+
+.board li {
+  grid-column: span 2;
+  transition: opacity 0.5s;
+}
+
+/* Every other row moves half a step, so neighbours sit along the paper's own edges. */
+.board li:nth-child(11n + 1) {
+  grid-column: 2 / span 2;
+}
+
+/* Fewer, taller stacks. */
+.canvas:not([data-view='project']) {
+  --w: clamp(100px, min(11.5vw, 18svh), 200px);
+}
+
+.canvas:not([data-view='project']) ol {
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  row-gap: clamp(3.5rem, 10svh, 7rem);
+  padding-top: 5.5rem;
+}
+
+.canvas:not([data-view='project']) li:nth-child(n) {
+  grid-column: span 6;
+}
+
+.canvas[data-view='theme'] li:nth-child(5) {
+  grid-column: 4 / span 6;
+}
+
+.stack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
+  outline: none;
+}
+
+.stage {
+  display: grid;
+  grid-template-rows: 100%;
+  place-items: center;
+  width: 100%;
+  height: calc(var(--w) * 0.92);
+  margin-bottom: 0.9rem;
+}
+
+.name {
+  color: var(--pen);
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+
+a.stack:hover {
+  color: inherit;
+}
+
+a.stack:focus-visible .name {
+  outline: 2px solid var(--pen);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.years {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  color: var(--pen-soft);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    opacity 0.2s,
+    transform 0.4s var(--spring);
+}
+
+li[data-active] .years {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- A pile ---------- */
+
+.pile {
+  --gap: 7px;
+  position: relative;
+  display: block;
+  width: var(--w);
+  height: var(--h);
+  transform-style: preserve-3d;
+  transform: rotateX(calc(55deg + var(--my) * -5deg)) rotateZ(calc(-45deg + var(--mx) * 7deg));
+}
+
+.leaf,
+.lying,
+.standing {
+  transform-style: preserve-3d;
+  border-radius: 2px;
+  background: linear-gradient(135deg, var(--stock), var(--stock-low));
+  box-shadow: inset 0 0 0 0.75px var(--rim);
+}
+
+/* The thickness of the sheet, and the shade it throws on the one below. */
+.leaf::before,
+.lying::before,
+.standing::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  background: var(--under);
+  box-shadow: -2px 3px 7px var(--cast);
+  transform: translateZ(-1.6px);
+}
+
+.leaf {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transform: translateZ(calc(var(--z) * var(--gap)));
+  transition:
+    transform 0.75s var(--spring) calc(var(--z) * 22ms),
+    opacity 0.3s;
+}
+
+[data-stock='own'].leaf::before,
+[data-stock='own'].lying::before,
+[data-stock='own'].standing::before,
+[data-stock='open'].leaf::before,
+[data-stock='open'].lying::before,
+[data-stock='open'].standing::before {
+  box-shadow: inset 0 0 0 0.75px color-mix(in srgb, var(--pen) 20%, transparent);
+}
+
+.cast {
+  position: absolute;
+  inset: 4%;
+  border-radius: 4px;
+  background: var(--cast);
+  filter: blur(11px);
+  transform: translate3d(calc(var(--count) * 2.5px + 3px), calc(var(--count) * 2.5px + 8px), -3px);
+  transition:
+    transform 0.75s var(--spring),
+    opacity 0.4s;
+}
+
+.pile:has([data-stock='open']) .cast {
+  opacity: 0.3;
+}
+
+/* The empty place a stack will land in. */
+.plot {
+  position: absolute;
+  inset: 0;
+  border: 1px dashed color-mix(in srgb, var(--pen) 22%, transparent);
+  border-radius: 3px;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+/* One sheet, folded once, standing. */
+.lying {
+  position: absolute;
+  inset: 40% 0 0;
+}
+
+.standing {
+  position: absolute;
+  inset: -20% 0 60%;
+  display: grid;
+  place-items: center;
+  transform: rotateX(-78deg);
+  transform-origin: 50% 100%;
+  transition:
+    transform 0.8s var(--spring),
+    opacity 0.3s;
+}
+
+.pile[data-folded] .cast {
+  inset: 40% 4% 4%;
+}
+
+/* Near a stack, its sheets come apart so you can count them. */
+li[data-active] .pile {
+  --gap: min(19px, 170px / var(--count, 1));
+}
+
+li[data-active] .leaf .icon {
+  transform: translateZ(11px) rotateX(-90deg);
+}
+
+li[data-active] .leaf:has(.icon)::after {
+  transform: translate(5px, 5px) scale(0.9);
+  opacity: 0.5;
+}
+
+li[data-active] .standing {
+  transform: rotateX(-52deg);
+}
+
+li[data-active] .cast {
+  transform: translate3d(calc(var(--count) * 5px + 8px), calc(var(--count) * 5px + 14px), -3px);
+  opacity: 0.7;
+}
+
+.leaf[data-ahead] {
+  transform: translateZ(calc(var(--z) * 7px + 190px));
+  opacity: 0;
+}
+
+.lying[data-ahead],
+.standing[data-ahead],
+li[data-ahead] .cast {
+  opacity: 0;
+}
+
+.standing[data-ahead] {
+  transform: rotateX(0deg);
+}
+
+li[data-ahead] .plot {
+  opacity: 1;
+}
+
+li[data-ahead] .stack {
+  pointer-events: none;
+}
+
+li[data-ahead] .name {
+  opacity: 0.35;
+}
+
+.board li[data-dim] {
+  opacity: 0.25;
+}
+
+.lying {
+  transition: opacity 0.3s;
+}
+
+/* In your hand, so not on the canvas. */
+li[data-out] .leaf,
+li[data-out] .lying,
+li[data-out] .standing,
+li[data-out] .cast {
+  visibility: hidden;
+}
+
+li[data-out] .plot {
+  opacity: 1;
+}
+
+/* First visit: everything lands in the order it was started. */
+.canvas[data-arriving] .leaf {
+  animation: land 0.85s var(--spring) calc(var(--born) * 130ms + var(--z) * 45ms) backwards;
+}
+
+.canvas[data-arriving] .standing {
+  animation: stand 1s var(--spring) calc(var(--born) * 130ms + 120ms) backwards;
+}
+
+.canvas[data-arriving] .lying,
+.canvas[data-arriving] .cast,
+.canvas[data-arriving] .name {
+  animation: appear 0.4s calc(var(--born) * 130ms) backwards;
+}
+
+@keyframes land {
+  from {
+    transform: translateZ(calc(var(--z) * 30px + 190px)) rotateZ(6deg);
+    opacity: 0;
+  }
+}
+
+@keyframes stand {
+  from {
+    transform: rotateX(0deg);
+    opacity: 0;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Stacked another way: the sheets fly, the names and icons arrive after them. */
+.canvas[data-restacked]:not([data-arriving]) :is(.name, .icon, .cast, .links) {
+  animation: appear 0.5s 0.55s backwards;
+}
+
+/* ---------- What led to what ---------- */
+
+.links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.links path {
+  fill: none;
+  stroke: var(--hairline);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.links g {
+  transition: opacity 0.5s 0.2s;
+}
+
+.links g[data-off] {
+  opacity: 0;
+  transition-delay: 0s;
+}
+
+.canvas[data-arriving] .links {
+  animation: appear 0.6s 2s backwards;
+}
+
+.links .lit {
+  stroke: var(--pen);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  transition:
+    stroke-dashoffset 0.7s cubic-bezier(0.4, 0, 0.1, 1),
+    opacity 0.2s;
+}
+
+.links .pulse {
+  stroke: var(--pen);
+  stroke-width: 5;
+  stroke-dasharray: 0.001 1;
+  opacity: 0;
+}
+
+.links g[data-on] .lit {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+
+.links g[data-on] .pulse {
+  opacity: 1;
+  animation: travel 1.8s cubic-bezier(0.5, 0, 0.4, 1) 0.5s infinite backwards;
+}
+
+@keyframes travel {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+
+/* ---------- Glass ---------- */
+
+.dock,
+.lens {
+  box-shadow:
+    inset 0 0 0 0.5px var(--rim),
+    inset 1.5px 1.5px 1px -1px var(--rim),
+    inset -1.5px -1.5px 1px -1px var(--rim),
+    inset 0 -8px 14px -8px rgba(20, 20, 22, 0.1),
+    0 0 0 0.5px rgba(20, 20, 22, 0.1),
+    0 2px 4px rgba(20, 20, 22, 0.06),
+    0 18px 40px -10px rgba(20, 20, 22, 0.28);
+  backdrop-filter: blur(14px) saturate(1.3);
+}
+
+.dockSpace {
+  position: fixed;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.dock {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: min(26rem, 100vw - 2rem);
+  height: 60px;
+  padding: 0 6px;
+  border-radius: 30px;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--canvas-light) 46%, transparent),
+    color-mix(in srgb, var(--canvas-light) 22%, transparent)
+  );
+  pointer-events: auto;
+  transition: width 0.7s var(--spring);
+}
+
+.dock[data-wide] {
+  width: min(36rem, 100vw - 2rem);
+}
+
+.track {
+  position: relative;
+  container-type: inline-size;
+  flex: 1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: center;
+  height: 100%;
+  margin: 0 0.9rem;
+}
+
+.track > i {
+  justify-self: center;
+  width: 3px;
+  height: calc(var(--h) * 26px);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--pen) 24%, transparent);
+  transition:
+    background 0.3s,
+    opacity 0.25s;
+  animation: rise 0.6s var(--spring) calc(var(--i) * 16ms) backwards;
+}
+
+.track > i[data-here] {
+  opacity: 0;
+}
+
+.track > i[data-past] {
+  background: var(--pen);
+}
+
+@keyframes rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.track input {
+  position: absolute;
+  z-index: 2;
+  inset: 0 calc(50% / var(--n) - 12px);
+  width: auto;
+  margin: 0;
+  opacity: 0;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.track input:active {
+  cursor: grabbing;
+}
+
+.lensPath {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  transform: translateX(calc((var(--at) + 0.5) * 100cqw / var(--n)));
+  transition: transform 0.55s var(--spring);
+  pointer-events: none;
+}
+
+.lens {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 46px;
+  margin-left: -33px;
+  border-radius: 23px;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--canvas-light) 82%, transparent),
+    color-mix(in srgb, var(--canvas-light) 48%, transparent)
+  );
+  color: var(--pen);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  transition: transform 0.5s var(--spring);
+}
+
+.track input:active ~ .lensPath .lens {
+  transform: scale(1.22, 1.3);
+}
+
+.track input:focus-visible ~ .lensPath .lens {
+  outline: 2px solid var(--pen);
+  outline-offset: 2px;
+}
+
+.round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  color: var(--pen);
+  transition:
+    background 0.2s,
+    transform 0.4s var(--spring);
+}
+
+.round:hover {
+  background: color-mix(in srgb, var(--pen) 8%, transparent);
+  color: var(--pen);
+}
+
+.round:active {
+  transform: scale(0.9);
+}
+
+.round path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+
+/* ---------- An open stack ---------- */
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  background: color-mix(in srgb, var(--canvas) 94%, transparent);
+  backdrop-filter: blur(32px);
+  animation: appear 0.45s backwards;
+  transition: opacity 0.45s 0.1s;
+}
+
+.scrim[data-leaving] {
+  opacity: 0;
+}
+
+.reader {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+}
+
+.reader::-webkit-scrollbar {
+  display: none;
+}
+
+.hand {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+}
+
+.runway {
+  margin-top: -100svh;
+}
+
+.runway i {
+  display: block;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.title {
+  position: absolute;
+  left: 1.25rem;
+  right: 1.25rem;
+  top: 1.75rem;
+  animation: appear 0.5s 0.15s backwards;
+}
+
+.scrim[data-leaving] + .reader .title {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.title h1 {
+  margin: 0;
+  font-size: clamp(2.1rem, 4.6vw, 4rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+  outline: none;
+}
+
+.title p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  margin: 0.6rem 0 0;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.title span + span {
+  color: var(--pen-soft);
+}
+
+.deck {
+  position: absolute;
+  inset: 11.5rem 0 0;
+  margin: 0;
+  padding: 0;
+  perspective: 1400px;
+  perspective-origin: 50% 30%;
+  transform: translateY(var(--drop, 0));
+  list-style: none;
+}
+
+.deck > li {
+  --behind: max(var(--d), 0);
+  --past: max(0 - var(--d), 0);
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(var(--width, 27rem), 100vw - 2.5rem);
+  transform-origin: 50% 0;
+  transform: translate3d(calc(-50% + 0px), calc(var(--behind) * -38px + var(--past) * 90%), calc(var(--behind) * -90px + var(--past) * 260px))
+    rotateX(calc(var(--past) * -32deg)) rotateZ(0deg) scale(var(--fit, 1));
+  opacity: min(1 - var(--past) * 1.3, 5 - var(--behind));
+  will-change: transform;
+}
+
+.deck > li:not([data-front]) {
+  cursor: pointer;
+}
+
+/* Sheets further back sink into the light. */
+.deck > li::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  background: var(--canvas);
+  opacity: min(var(--behind) * 0.13, 0.7);
+  pointer-events: none;
+}
+
+/* Only the sheet in front is readable. The rest wait as blank paper. */
+.deck > li .sheet > *,
+.deck > .last dl {
+  opacity: calc(1 - var(--behind) * 1.6);
+}
+
+.deck > li:not([data-front]) > :is(article, dl) {
+  pointer-events: none;
+}
+
+/* ---------- Sheets ---------- */
+
+.sheet,
+.upper,
+.lower,
+.face {
+  background: linear-gradient(160deg, var(--stock), var(--stock-low));
+  box-shadow:
+    inset 0 0 0 0.75px var(--rim),
+    0 0 0 0.5px rgba(20, 20, 22, 0.1),
+    0 2px 3px rgba(20, 20, 22, 0.05),
+    0 30px 60px -20px var(--cast);
+}
+
+.sheet,
+.unfolded {
+  color: var(--body);
+}
+
+.sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 8px;
+}
+
+.scene {
+  position: relative;
+  height: var(--scene);
+  overflow: hidden;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(var(--well), var(--well-low));
+  color: var(--body);
+}
+
+.words {
+  position: relative;
+  padding: 1.1rem 1.5rem 0.75rem;
+}
+
+/* The fibre of the paper, only where there is paper. */
+.sheet:not([data-solid])::before,
+.lower::before,
+.upper::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.1;
+  pointer-events: none;
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.upper .face {
+  border-radius: 8px 8px 0 0;
+}
+
+.words h2 {
+  margin: 0.55rem 0 0.4rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  color: inherit;
+  text-wrap: balance;
+}
+
+.kind {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  color: var(--body-soft);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.kind svg {
+  flex: none;
+  color: var(--body);
+}
+
+.kind span {
+  margin-left: auto;
+  text-align: right;
+}
+
+.mono {
+  margin: 0.8rem 0 0;
+  color: var(--body-soft);
+  font: 0.8rem/1.5 var(--font-mono), monospace;
+  overflow-wrap: anywhere;
+}
+
+.mono span + span {
+  margin-left: 1ch;
+}
+
+.prose {
+  font-size: 1.05rem;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+}
+
+.prose p {
+  margin: 0;
+}
+
+.prose p + p {
+  margin-top: 0.7rem;
+}
+
+.source {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  min-height: 52px;
+  margin-top: 0.6rem;
+  font-size: 0.9rem;
+}
+
+.source p {
+  margin: 0;
+  color: var(--body-soft);
+  line-height: 1.3;
+}
+
+.source a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  margin-right: -0.5rem;
+  padding: 0 1.1rem;
+  border-radius: 22px;
+  background: var(--body);
+  color: var(--stock);
+  font-weight: 500;
+  text-decoration: none;
+  transition: transform 0.4s var(--spring);
+}
+
+.source a:hover {
+  color: var(--stock);
+  transform: scale(1.04);
+}
+
+.source a:active {
+  transform: scale(0.96);
+}
+
+.source svg path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+/* Each type has its own proportions. `--scene` is how tall the picture is. */
+.deck > li {
+  --scene: 16rem;
+}
+
+/* Question: glass, because nothing is settled. */
+.deck > [data-kind='question'] {
+  --width: 28rem;
+  --scene: 17rem;
+}
+
+.reader [data-kind='question'] h2 {
+  font-size: 1.65rem;
+}
+
+/* Note: vellum, and his own words. */
+.deck > [data-kind='note'] {
+  --width: 26rem;
+  --scene: 15rem;
+}
+
+.reader :is([data-kind='note'], [data-kind='question']) .scene {
+  background: none;
+}
+
+.sheet:is([data-kind='note'], [data-kind='question']),
+.unfolded:is([data-kind='note'], [data-kind='question']) > :is(.upper, .lower) {
+  --stock: color-mix(in srgb, var(--sheet) 94%, transparent);
+  --stock-low: color-mix(in srgb, var(--sheet-low) 88%, transparent);
+  backdrop-filter: blur(18px);
+}
+
+/* Commit: what changed is the picture. */
+.deck > [data-kind='commit'] {
+  --width: 36rem;
+  --scene: 15.5rem;
+}
+
+.diff {
+  margin: 0.9rem 0 0;
+  padding: 0;
+  font-size: 0.98rem;
+  line-height: 1.3;
+  list-style: none;
+}
+
+.diff li {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.diff del {
+  color: var(--body-soft);
+  text-decoration-thickness: 1px;
+}
+
+.diff ins {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.deck > [data-kind='code'] {
+  --width: 29rem;
+  --scene: 18rem;
+}
+
+.deck > [data-kind='changelog'] {
+  --width: 33rem;
+  --scene: 20.5rem;
+}
+
+.deck > [data-kind='document'] {
+  --width: 25rem;
+  --scene: 20rem;
+}
+
+/* Press: a cutting. The paper's name, a printed picture, then the story. */
+.deck > [data-kind='press'] {
+  --width: 25rem;
+  --scene: 13.5rem;
+}
+
+.sheet[data-kind='press'] {
+  padding: 1.25rem 1.4rem 0;
+  border-radius: 1px;
+  clip-path: polygon(0 0.4%, 100% 0, 99.6% 52%, 100% 99.7%, 46% 100%, 0.3% 99.5%, 0 40%);
+}
+
+.masthead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin: 0 0 0.9rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 4px double var(--body);
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.055em;
+}
+
+.masthead span {
+  color: var(--body-soft);
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.sheet[data-kind='press'] .scene {
+  border-radius: 0;
+  background: none;
+}
+
+.sheet[data-kind='press'] .words {
+  padding: 0.5rem 0 0.5rem;
+}
+
+.sheet[data-kind='press'] h2 {
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.05em;
+}
+
+/* File: how many people took a copy. */
+.deck > [data-kind='file'] {
+  --width: 33rem;
+  --scene: 15rem;
+}
+
+.users {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  margin: 0.9rem 0 0.4rem;
+}
+
+.users > p {
+  margin: 0;
+  font-size: 5rem;
+  font-weight: 600;
+  line-height: 0.8;
+  letter-spacing: -0.08em;
+}
+
+.rows {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.rows b {
+  font-weight: 600;
+}
+
+/* Video: a dark screen, as wide as the thing itself, and its length under it. */
+.deck > [data-kind='video'] {
+  --width: 37rem;
+  --scene: 18.5rem;
+}
+
+.tape {
+  position: relative;
+  height: 12px;
+  margin: 0.35rem 0 1.15rem;
+}
+
+.tape svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.tape path {
+  stroke: var(--line);
+  vector-effect: non-scaling-stroke;
+}
+
+.tape path[data-past] {
+  stroke: var(--body);
+}
+
+.tape span {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--end) * 100%);
+  padding: 0 0.6rem;
+  border-radius: 14px;
+  background: var(--body);
+  color: var(--stock-low);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 26px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  transform: translate(-50%, -50%);
+}
+
+/* Event: a poster, so the picture is the whole sheet. */
+.deck > [data-kind='event'] {
+  --width: 25rem;
+  --scene: 18rem;
+}
+
+.sheet[data-kind='event'] {
+  min-height: 35rem;
+}
+
+.sheet[data-kind='event'] .scene {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  border-radius: 8px;
+  background: radial-gradient(90% 60% at 50% 28%, #37373c, var(--solid) 75%);
+}
+
+.sheet[data-kind='event'] .words {
+  margin-top: auto;
+  padding-top: 5rem;
+  border-radius: 0 0 8px 8px;
+  background: linear-gradient(transparent, var(--solid) 45%);
+  pointer-events: none;
+}
+
+.deck > [data-front] .sheet[data-kind='event'] a {
+  pointer-events: auto;
+}
+
+.reader [data-kind='event'] h2 {
+  margin: 0.6rem 0 0.7rem;
+  font-size: clamp(2.5rem, 11vw, 3.4rem);
+  line-height: 0.94;
+  letter-spacing: -0.06em;
+}
+
+.unfolded[data-kind='event'] h2 {
+  font-size: 2.1rem;
+  line-height: 1;
+}
+
+/* ---------- One sheet, unfolded ---------- */
+
+.unfolded {
+  position: relative;
+  perspective: 1200px;
+}
+
+.upper {
+  position: relative;
+  border-radius: 8px 8px 0 0;
+  transform-origin: 50% 100%;
+}
+
+.lower {
+  position: relative;
+  border-radius: 0 0 8px 8px;
+  border-top: 1px solid color-mix(in srgb, var(--pen) 14%, transparent);
+}
+
+/* ---------- Where it went ---------- */
+
+.deck > .last {
+  --width: 27rem;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--canvas-light) 55%, transparent);
+  backdrop-filter: blur(20px);
+  box-shadow:
+    inset 0 0 0 0.75px var(--rim),
+    0 0 0 0.5px rgba(20, 20, 22, 0.12),
+    0 30px 60px -20px var(--cast);
+}
+
+.last::after {
+  border-radius: 20px !important;
+}
+
+.last dl {
+  margin: 0;
+  padding: 0.6rem 1.6rem;
+}
+
+.last dl div {
+  padding: 0.95rem 0;
+}
+
+.last dl div + div {
+  border-top: 1px solid var(--hairline);
+}
+
+.last a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 34px;
+  text-decoration: none;
+}
+
+.last a svg {
+  transition: transform 0.4s var(--spring);
+}
+
+.last a:hover svg {
+  transform: translateX(4px);
+}
+
+.last a path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.last dt {
+  color: var(--pen-soft);
+  font-size: 0.875rem;
+}
+
+.last dd::first-letter {
+  text-transform: uppercase;
+}
+
+.last dd {
+  margin: 0.1rem 0 0;
+  font-size: 1.2rem;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+
+/* ---------- Development notes ---------- */
+
+.todo {
+  margin: 0.75rem 0 0;
+  padding: 0.6rem 0.9rem;
+  border-radius: 4px;
+  background: #ffe14d;
+  color: #1b1708;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.deck > li:not([data-front]) .todo {
+  visibility: hidden;
+}
+
+/* ---------- Sizes ---------- */
+
+@media (min-width: 1100px) {
+  .title {
+    left: clamp(2rem, 5vw, 5.5rem);
+    right: auto;
+    top: 50%;
+    max-width: 24vw;
+    transform: translateY(-60%);
+  }
+
+  .title p {
+    display: block;
+    margin-top: 1rem;
+  }
+
+  .title p span {
+    display: block;
+  }
+
+  .deck {
+    inset: 22svh 0 0 24vw;
+  }
+}
+
+@media (max-width: 1099px) {
+  .canvas {
+    --w: clamp(96px, 12.5vw, 140px);
+  }
+
+  .canvas .board ol {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    row-gap: 4.5rem;
+  }
+
+  .canvas .board li:nth-child(n) {
+    grid-column: span 2;
+  }
+
+  .canvas .board li:nth-child(7n + 5) {
+    grid-column: 2 / span 2;
+  }
+}
+
+@media (max-width: 700px) {
+  .canvas {
+    --w: min(27vw, 128px);
+    padding-bottom: 5rem;
+  }
+
+  .canvas .board ol {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: 4rem;
+    padding-top: 4.5rem;
+  }
+
+  .canvas .board li:nth-child(n) {
+    grid-column: span 2;
+  }
+
+  /* The right column sits half a step lower, so the pairs interlock. */
+  .canvas li:nth-child(even) {
+    position: relative;
+    top: calc(var(--w) * 0.62);
+  }
+
+  .board {
+    padding-bottom: calc(var(--w) * 0.62);
+  }
+
+  .bigYear {
+    font-size: 42vw;
+  }
+
+  .top {
+    display: grid;
+    justify-items: stretch;
+  }
+
+  .ways a {
+    min-height: 44px;
+  }
+
+  .deck > li:nth-child(n) {
+    --scene: 14rem;
+  }
+
+  .deck > li[data-kind='changelog'] {
+    --scene: 18.5rem;
+  }
+
+  .words {
+    padding-inline: 1.25rem;
+  }
+
+  .source {
+    flex-wrap: wrap;
+  }
+
+  .source a {
+    white-space: nowrap;
+  }
+
+  .users > p {
+    font-size: 4rem;
+  }
+
+  .sheet[data-kind='event'] {
+    min-height: 33rem;
+  }
+
+  .lens {
+    width: 60px;
+    margin-left: -30px;
+  }
+}
+
+/* ---------- Less motion, or very little height: a plain list ---------- */
+
+@media (prefers-reduced-motion: reduce), (max-height: 540px) {
+  .reader {
+    scroll-snap-type: none;
+    padding: 1.75rem 0 8rem;
+  }
+
+  .hand,
+  .title,
+  .deck,
+  .deck > li {
+    position: relative;
+    inset: auto;
+    height: auto;
+    max-width: none;
+    transform: none;
+    opacity: 1;
+  }
+
+  .hand {
+    overflow: visible;
+  }
+
+  .title {
+    margin: 0 1.25rem 2rem;
+  }
+
+  .deck {
+    display: grid;
+    justify-items: center;
+    gap: 1.5rem;
+    perspective: none;
+  }
+
+  .deck > li {
+    scroll-margin-top: 1.5rem;
+  }
+
+  .deck > li::after,
+  .runway {
+    display: none;
+  }
+
+  .deck > li .sheet > *,
+  .deck > .last dl {
+    opacity: 1;
+  }
+
+  .deck > li:not([data-front]) {
+    cursor: auto;
+  }
+
+  .deck > li:not([data-front]) > :is(article, dl) {
+    pointer-events: auto;
+  }
+
+  .deck > li:not([data-front]) .todo {
+    visibility: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas *,
+  .canvas,
+  .dock,
+  .dock *,
+  .scrim,
+  .title {
+    animation: none !important;
+    transition: none !important;
+  }
+}

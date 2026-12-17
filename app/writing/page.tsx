@@ -11,11 +11,9 @@ export default function Writing() {
   const posts = getPosts()
   return (
     <div className="narrow">
-      <p className="eyebrow">Writing</p>
       <h1 className="page-title">Field notes</h1>
       <p className="lede">
-        Essays on design, product and building things that last. The notebook was closed for a while.{' '}
-        <span className="hand">It&apos;s open again.</span>
+        Essays on design, product and building things that last. The notebook was closed for a while. It&apos;s open again.
       </p>
       <ul className="post-list">
         {posts.map((p) => (

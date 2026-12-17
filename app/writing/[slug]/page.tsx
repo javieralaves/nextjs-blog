@@ -26,7 +26,6 @@ export default async function Post({ params }: Props) {
   if (!post) notFound()
   return (
     <article className="narrow">
-      <p className="eyebrow">Field notes</p>
       <h1 className="page-title">{post.title}</h1>
       <p className="post-meta">
         <time dateTime={post.date}>{formatDate(post.date)}</time>
